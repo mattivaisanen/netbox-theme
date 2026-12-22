@@ -22,14 +22,14 @@
           class="d-inline" id="nbt-import">
       {% csrf_token %}
       <input type="file" name="{{ import_form.file.html_name }}" accept=".json,application/json" hidden>
-      <button type="button" class="btn btn-outline-secondary" title="{% trans "Load a theme file, e.g. one from Export" %}">
+      <button type="button" class="btn btn-outline-secondary" title="{% trans "Load a theme file, for example one that you exported" %}">
         <i class="mdi mdi-upload" aria-hidden="true"></i> {% trans "Load theme file" %}
       </button>
       {# Opened by the script once a file is picked. #}
       <button type="button" hidden id="nbt-import-ask" data-bs-toggle="modal" data-bs-target="#nbt-import-modal"></button>
     </form>
     <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#nbt-reset-modal"
-            {% if not theme %}disabled title="{% trans "NetBox defaults are in use" %}"{% endif %}>
+            {% if not theme %}disabled title="{% trans "The NetBox defaults are in use" %}"{% endif %}>
       <i class="mdi mdi-restore" aria-hidden="true"></i> {% trans "Restore NetBox defaults" %}
     </button>
   </div>
@@ -41,7 +41,7 @@
 
   {% if form.errors %}
     <div class="alert alert-danger">
-      {% trans "The theme was not saved. Fix the fields marked below." %}
+      {% trans "The theme was not saved. Correct the fields marked below." %}
       {% for error in form.non_field_errors %}<div>{{ error }}</div>{% endfor %}
     </div>
   {% endif %}
@@ -52,7 +52,7 @@
         <div class="col-md-4">
           <label class="form-label" for="nbt-preset">{% trans "Preset" %}</label>
           <select id="nbt-preset" class="form-select">
-            <option value="">{% trans "Choose a preset" %}</option>
+            <option value="">{% trans "Select a preset" %}</option>
             {% for slug, label in presets %}
               <option value="{{ slug }}">{{ label }}</option>
             {% endfor %}
@@ -77,7 +77,7 @@
         </div>
       </div>
       <div class="form-text mt-2">
-        {% trans "Changes show on this page right away. Everyone else sees them after you save." %}
+        {% trans "You see the changes on this page immediately. Other users see them after you save." %}
       </div>
     </div>
   </div>
@@ -145,7 +145,7 @@
             {% include 'netbox_theme/inc/logo_upload.html' %}
           {% endif %}{% endfor %}
           <div class="form-text mb-3">
-            {% trans "SVG, PNG, JPEG, GIF or WebP. Without a logo, NetBox's own is shown." %}
+            {% trans "SVG, PNG, JPEG, GIF or WebP. If you do not add a logo, the NetBox logo is shown." %}
           </div>
           <div class="mb-3">
             <label class="form-label" for="{{ form.login_message.id_for_label }}">{{ form.login_message.label }}</label>
@@ -218,7 +218,7 @@
               <span class="badge text-bg-{{ color }}">{{ color }}</span>
             {% endfor %}
           </div>
-          <div class="alert alert-info" role="alert">{% trans "An info message with" %} <a href="#" class="alert-link">{% trans "a link" %}</a>.</div>
+          <div class="alert alert-info" role="alert">{% trans "An information message with" %} <a href="#" class="alert-link">{% trans "a link" %}</a>.</div>
           <table class="table table-hover attr-table mb-3">
             <thead><tr><th>{% trans "Name" %}</th><th>{% trans "Status" %}</th></tr></thead>
             <tbody>
@@ -230,7 +230,7 @@
               {% endfor %}
             </tbody>
           </table>
-          <p class="text-muted mb-0">{% trans "Muted text, as in help texts and empty fields." %}</p>
+          <p class="text-muted mb-0">{% trans "Muted text, used for help texts and empty fields." %}</p>
         </div>
       </div>
     </div>
@@ -243,7 +243,7 @@
     </h2>
     <div class="card-body">
       <p class="form-text mt-0">
-        {% trans "Your own named colors, each with a light and a dark mode value. Dashboard widgets list them under Theme in their Color, next to NetBox's own; status colors below can use them too (after saving). Text on them turns dark or white to stay readable." %}
+        {% trans "Your own named colors, each with a value for light mode and dark mode. In dashboard widgets, they are listed under Theme in the Color field. After you save, status colors can also use them. Text on these colors is dark or white, so that it is easy to read." %}
       </p>
       <div id="nbt-custom-colors">
         {% for row in custom_colors %}
@@ -254,11 +254,11 @@
         {% include 'netbox_theme/inc/custom_color.html' with row=None %}
       </template>
       <button type="button" class="btn btn-outline-primary" id="nbt-custom-color-add">
-        <i class="mdi mdi-plus-thick" aria-hidden="true"></i> {% trans "Add color" %}
+        <i class="mdi mdi-plus-thick" aria-hidden="true"></i> {% trans "Add Color" %}
       </button>
-      <label class="btn btn-outline-secondary mb-0" title="{% trans "Adobe Swatch Exchange file, as exported by Illustrator, Photoshop or InDesign, or found in brand kits" %}">
+      <label class="btn btn-outline-secondary mb-0" title="{% trans "An Adobe Swatch Exchange file, exported from Illustrator, Photoshop or InDesign" %}">
         <input type="file" accept=".ase" hidden id="nbt-custom-color-pack">
-        <i class="mdi mdi-palette" aria-hidden="true"></i> {% trans "Add colors from a color pack (.ase)" %}
+        <i class="mdi mdi-palette" aria-hidden="true"></i> {% trans "Add Colors from File (.ase)" %}
       </label>
       <span class="ms-2 text-muted small" id="nbt-custom-color-pack-result" role="status"></span>
     </div>
@@ -273,7 +273,7 @@
     </h2>
     <div class="card-body">
       <p class="form-text mt-0">
-        {% trans "The badge color of each status on every object type (devices, prefixes, VLANs, plugins...). NetBox's keeps NetBox's own, which can differ by type." %}
+        {% trans 'The badge color of each status, for all object types. "NetBox default" keeps the NetBox color, which can be different for each object type.' %}
       </p>
       <div class="row g-2">
         {% for value, label, chosen, default in status_rows %}
@@ -281,7 +281,7 @@
             <span class="badge text-bg-{{ chosen|default:default }} nbt-status-color-sample" data-nbt-default="{{ default }}"
                   style="min-width: 7rem">{{ label }}</span>
             <select name="status_color_{{ value }}" class="form-select form-select-sm" aria-label="{{ label }}">
-              <option value="">{% trans "NetBox's" %} ({{ default }})</option>
+              <option value="">{% trans "NetBox default" %} ({{ default }})</option>
               {% for color in netbox_colors %}
                 <option value="{{ color }}"{% if chosen == color %} selected{% endif %}>{{ color|capfirst }}</option>
               {% endfor %}
@@ -318,7 +318,7 @@
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% trans "Close" %}"></button>
       </div>
       <div class="modal-body">
-        {% trans "The saved theme is deleted: colors, logos, fonts and labels. Export it first to keep it." %}
+        {% trans "This deletes the saved theme, including its colors, logos, fonts and labels. To keep a copy, export the theme first." %}
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{% trans "Cancel" %}</button>
@@ -337,7 +337,7 @@
       </div>
       <div class="modal-body">
         <p class="fw-medium" id="nbt-import-name"></p>
-        {% trans "It replaces the saved colors, fonts and settings. Your logos stay unless the file has its own." %}
+        {% trans "This replaces the saved colors, fonts and settings. Your logos are kept unless the file contains logos." %}
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{% trans "Cancel" %}</button>

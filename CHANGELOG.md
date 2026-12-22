@@ -16,6 +16,7 @@ Changed:
 - Pages load faster with large logos: only the pages that show or edit them
   read them.
 - Python 3.12 or later is required, as in NetBox 4.7.
+- All texts are reviewed and use clear, standard English.
 
 Fixed:
 

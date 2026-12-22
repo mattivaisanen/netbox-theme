@@ -40,7 +40,7 @@ def sniff(data, icon=False):
 def too_large(size):
     """The error for a logo or favicon of `size` bytes over `max_logo_kb`, else None."""
     if size > get_setting('max_logo_kb') * 1024:
-        return ValidationError(_('Logo is larger than {kb} KB.').format(kb=get_setting('max_logo_kb')))
+        return ValidationError(_('The logo is larger than {kb} KB.').format(kb=get_setting('max_logo_kb')))
     return None
 
 
@@ -61,8 +61,8 @@ def to_data_uri(data, icon=False):
     content_type = sniff(data, icon)
     if content_type is None:
         if icon:
-            raise ValidationError(_('Favicon must be an ICO, SVG, PNG, JPEG, GIF or WebP image.'))
-        raise ValidationError(_('Logo must be an SVG, PNG, JPEG, GIF or WebP image.'))
+            raise ValidationError(_('The favicon must be an ICO, SVG, PNG, JPEG, GIF or WebP image.'))
+        raise ValidationError(_('The logo must be an SVG, PNG, JPEG, GIF or WebP image.'))
     return f'data:{content_type};base64,{base64.b64encode(data).decode()}'
 
 
@@ -71,7 +71,7 @@ def check_data_uri(uri, icon=False):
     if not uri:
         return ''
     if not isinstance(uri, str):
-        raise ValidationError(_('Logo is not a base64 data: URI.'))
+        raise ValidationError(_('The logo is not a base64 data: URI.'))
     _content_type, data = from_data_uri(uri)
     return to_data_uri(data, icon)
 
@@ -80,9 +80,9 @@ def from_data_uri(uri):
     """(content type, bytes) of a stored logo. Raises ValidationError."""
     match = DATA_URI.match(uri or '')
     if not match:
-        raise ValidationError(_('Logo is not a base64 data: URI.'))
+        raise ValidationError(_('The logo is not a base64 data: URI.'))
     try:
         data = base64.b64decode(match['data'], validate=False)
     except (binascii.Error, ValueError):
-        raise ValidationError(_('Logo is not valid base64.'))
+        raise ValidationError(_('The logo is not valid base64.'))
     return match['type'], data

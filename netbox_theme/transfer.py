@@ -63,25 +63,25 @@ def dump(theme):
 def load(raw):
     """Theme field values from a theme file's bytes. Raises ValidationError."""
     if len(raw) > MAX_FILE_BYTES:
-        raise ValidationError(_('Theme file is too large.'))
+        raise ValidationError(_('The theme file is too large.'))
     try:
         data = json.loads(raw)
     except (UnicodeDecodeError, ValueError, RecursionError):
         raise ValidationError(_('Theme file is not valid JSON.'))
     if not isinstance(data, dict) or data.get('netbox_theme') != FORMAT:
-        raise ValidationError(_('Not a NetBox theme file.'))
+        raise ValidationError(_('This is not a NetBox theme file.'))
     name = data.get('name') or 'Imported'
     if not is_storable(name):
-        raise ValidationError(_('Theme name must be text.'))
+        raise ValidationError(_('The theme name must be text.'))
     edition = data.get('edition') or EditionChoices.NETBOX
     custom = custom_colors.clean(data.get('custom_colors') or [])
     status_colors = statuses.clean(data.get('status_colors') or {}, {entry['slug'] for entry in custom})
     edition_text = data.get('edition_text') or ''
     if edition not in EditionChoices.values() or not is_storable(edition_text):
-        raise ValidationError(_('Unknown edition label setting.'))
+        raise ValidationError(_('Unknown setting for the edition label.'))
     site_title, login_message = data.get('site_title') or '', data.get('login_message') or ''
     if not is_storable(site_title) or not is_storable(login_message):
-        raise ValidationError(_('Site title and login message must be text.'))
+        raise ValidationError(_('The site title and the login page message must be text.'))
     return {
         'name': name.strip()[:100] or 'Imported',
         'edition': edition,
@@ -112,10 +112,10 @@ def _fonts(data):
         result['fonts'] = {}
         for entry in data['fonts']:
             if not isinstance(entry, dict) or not isinstance(entry.get('data'), str):
-                raise ValidationError(_('Font entries need their file data.'))
+                raise ValidationError(_('Every font must include its file data.'))
             key = (entry.get('role'), entry.get('slot'))
             if not all(isinstance(part, str) for part in key) or key not in fonts.ALL_SLOTS:
-                raise ValidationError(_('Unknown font slot: {role} {slot}').format(role=key[0], slot=key[1]))
+                raise ValidationError(_('Unknown font style: {role} {slot}').format(role=key[0], slot=key[1]))
             try:
                 raw = base64.b64decode(entry['data'])
             except (binascii.Error, ValueError):

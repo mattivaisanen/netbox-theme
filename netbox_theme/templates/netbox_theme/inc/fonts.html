@@ -31,7 +31,7 @@
                 <span class="text-muted small flex-shrink-0" style="width: 4.5rem">{{ slot_label }}</span>
                 <span class="flex-fill text-truncate nbt-font-slot-name" title="{{ file.filename|default:'' }}"
                       {% if file %}style="font-family: 'nbt-{{ role }}'; font-weight: {{ weight }}; font-style: {{ style }}"{% endif %}>
-                  {% if file %}{{ file.detected }}{% elif forloop.first %}<span class="text-muted small">{% trans "Not set" %}</span>{% else %}<span class="text-muted small">{% trans "From Regular" %}</span>{% endif %}
+                  {% if file %}{{ file.detected }}{% elif forloop.first %}<span class="text-muted small">{% trans "Not set" %}</span>{% else %}<span class="text-muted small">{% trans "Based on Regular" %}</span>{% endif %}
                 </span>
                 <label class="btn btn-sm btn-outline-secondary mb-0 flex-shrink-0">
                   <input type="file" name="font_{{ role }}_{{ slot }}" accept=".woff2,.woff,.ttf,.otf" hidden
@@ -49,18 +49,18 @@
           </div>
           <div class="form-text">
             {% if role == 'body' %}
-              {% trans "Regular is enough. Medium is for labels and buttons, Bold for headings and bold text; empty ones use the nearest file." %}
+              {% trans "Only Regular is required. Medium is used for labels and buttons, and Bold for headings and bold text. If one is missing, the closest font file is used." %}
             {% elif role == 'headings' %}
-              {% trans "One file, e.g. a Bold. Without one, headings use the body text font." %}
+              {% trans "One font file, for example Bold. If it is missing, headings use the font of the body text." %}
             {% else %}
-              {% trans "Code, configuration snippets and some IDs." %}
+              {% trans "Used for code, configurations and some IDs." %}
             {% endif %}
           </div>
         </div>
       {% endfor %}
     </div>
     <div class="form-text mb-3">
-      {% trans "WOFF2, WOFF, TTF or OTF. A font you upload is used as soon as you save." %}
+      {% trans "WOFF2, WOFF, TTF or OTF. An uploaded font is used after you save." %}
     </div>
 
     <div class="p-3 border rounded mb-3">
@@ -127,7 +127,7 @@
           <label class="form-label" for="typography_headings_case">{% trans "Heading case" %}</label>
           <select name="typography_headings_case" id="typography_headings_case" class="form-select"
                   data-nbt-font-var="--nbt-headings-case" data-nbt-netbox="inherit" data-nbt-default="none">
-            <option value="none"{% if typography.headings_case == 'none' %} selected{% endif %}>{% trans "As written" %}</option>
+            <option value="none"{% if typography.headings_case == 'none' %} selected{% endif %}>{% trans "No change" %}</option>
             <option value="uppercase"{% if typography.headings_case == 'uppercase' %} selected{% endif %}>{% trans "Uppercase" %}</option>
           </select>
         </div>
@@ -136,16 +136,16 @@
       <label class="form-check">
         <input type="checkbox" name="typography_match_size" value="on" class="form-check-input" id="typography_match_size"
                {% if typography.match_size %}checked{% endif %}>
-        <span class="form-check-label">{% trans "Keep NetBox's text size" %}</span>
-        <span class="form-text d-block">{% trans "Scales other fonts so their letters are as tall as NetBox's, so menus, tables and headings keep their proportions." %}</span>
+        <span class="form-check-label">{% trans "Keep the text size of NetBox" %}</span>
+        <span class="form-text d-block">{% trans "Scales other fonts so that their letters are as tall as the letters in the NetBox font. Menus, tables and headings keep their proportions." %}</span>
       </label>
       <input type="hidden" name="typography_tabular_numbers" value="">
       <label class="form-check">
         <input type="checkbox" name="typography_tabular_numbers" value="on" class="form-check-input"
                {% if typography.tabular_numbers %}checked{% endif %}
                data-nbt-font-var="--nbt-numbers" data-nbt-on="tabular-nums" data-nbt-netbox="normal">
-        <span class="form-check-label">{% trans "Tabular numbers" %}</span>
-        <span class="form-text d-block">{% trans "Every digit equally wide, so IP addresses, VLAN IDs and counts line up in columns." %}</span>
+        <span class="form-check-label">{% trans "Equal-width numbers" %}</span>
+        <span class="form-text d-block">{% trans "All digits have the same width, so IP addresses, VLAN IDs and counts line up in columns." %}</span>
       </label>
     </details>
   </div>

@@ -42,7 +42,7 @@ class ThemeHead(PluginTemplateExtension):
             })
         except Exception:
             # A page never breaks over colors.
-            logger.exception('netbox_theme: could not draw the theme')
+            logger.exception('netbox_theme: could not apply the theme')
             return ''
 
     def on_editor(self):

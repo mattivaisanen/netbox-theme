@@ -17,7 +17,7 @@ from .settings import DEFAULTS
 class ThemeConfig(PluginConfig):
     name = 'netbox_theme'
     verbose_name = _('Theme')
-    description = "Colors, logos and fonts for NetBox's web UI, set by admins for every user."
+    description = 'Change the colors, logos and fonts of the NetBox web interface for all users.'
     version = '0.3.0'
     author = 'Matti'
     base_url = 'theme'
