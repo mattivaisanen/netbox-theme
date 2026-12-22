@@ -10,8 +10,13 @@ NetBox's own look; *Restore NetBox defaults* deletes it (`Theme.reset()`).
 `Theme.current()` caches the row (or its absence) in NetBox's cache until
 it is saved or deleted, for at most five minutes (`CACHE_TIMEOUT`). The cache
 is cleared after the transaction commits (`clear_cache_on_commit()`), so a
-page loaded during a save cannot put the old theme back. It is a plain Django model, not a NetBoxModel: a
-setting, with no list, REST API or change approval.
+page loaded during a save cannot put the old theme back. The cached theme has
+its images deferred and only knows which exist (`has_image()`), so large logos
+do not slow every page down; the editor and export read `Theme.saved()`.
+
+It is a plain Django model, not a NetBoxModel: a setting, with no list, REST
+API or change approval. The views log who saved, imported or restored it
+(`views.log_change()`).
 
 Logos live in the database rather than `MEDIA_ROOT` so every NetBox
 container serves them without shared storage and exports carry them.
@@ -50,7 +55,7 @@ import, a regex on the form).
    `.navbar-brand-image` and the login page's `img.logo` (`hide-theme-dark`
    is the light mode image, `hide-theme-light` the dark one). Slots are
    `logos.SLOTS`; a dark slot falls back to its light one (`Theme.logo()`).
-4. The edition label (`template_content.edition_css()`): hidden with
+4. The edition label (`css.edition()`): hidden with
    `display: none`, or replaced by shrinking NetBox's text to `font-size: 0`
    and adding the custom text with `::after`. The text goes through
    `css_string()`, which escapes everything but letters and digits.
@@ -62,8 +67,11 @@ import, a regex on the form).
    ` | NetBox` end of `document.title` and watches `<title>` for HTMX swaps.
 
 5. Logo height and spacing (`css.logo_size()`).
-6. Widget colors (`custom_colors.css()`): `--nbt-w-<slug>` per mode and a
+6. Custom colors (`custom_colors.css()`): `--nbt-w-<slug>` per mode and a
    `.text-bg-nbt-<slug>` rule each.
+
+Inline styles and scripts carry NetBox 4.8's Content Security Policy nonce
+(`csp_nonce`), which is empty on 4.7.
 
 `head()` never raises: on any error the page is drawn without the theme.
 
@@ -86,8 +94,8 @@ and WOFF tables (WOFF2 needs Brotli, so its values come from the file name);
 they are only shown to the user (`detected`). Only the `name`, `OS/2` and
 `head` tables are read (`fonts.READ_TABLES`); in a WOFF they are inflated
 with a 1 MB cap (`MAX_TABLE_BYTES`), so a small upload cannot expand into a
-large one in memory. Any other table is only checked for presence. `FontFile.listed()` caches
-plain `FontRecord`s, not model instances, under a versioned key
+large one in memory. Any other table is only checked for presence.
+`FontFile.listed()` caches plain `FontRecord`s, not model instances, under a versioned key
 (`CACHE_VERSION`, bump it when a model changes).
 
 A role that gets its first upload while it still has NetBox's font switches
@@ -152,6 +160,8 @@ needed.
 | `extras.dashboard.forms.DashboardWidgetForm.base_fields['color']` (a `ChoiceField`) | Widget colors. Missing field: logged, nothing added. |
 | `templates/extras/dashboard/widget.html` draws `text-bg-<color>` | Widget colors. |
 | `core.choices.ObjectChangeActionChoices.colors` read with `.get()` by `ObjectChange.get_action_color()` | Change action colors. |
+| `settings.RELEASE.version` | NetBox 4.8 picks readable text on its named colors itself, so `css.netbox_palette_text()` adds nothing there. |
+| Login needed for plugin pages unless marked `login_not_required` (4.8) | Logo, favicon and font URLs, which the login page uses. |
 | `utilities.choices.ChoiceSet.colors` read with `.get()` / `[]` by `get_<field>_color()` | Status colors. |
 
 ## NetBox CSS this depends on
@@ -190,12 +200,10 @@ fill the inputs. Nothing is saved until *Save*.
 python manage.py test netbox_theme
 ```
 
-CI (`.github/workflows/test.yml`) runs on pull requests only, on the oldest
-supported NetBox and the latest tested one. Docs-only changes skip it, and a
-new push cancels the run in progress.
+CI (`.github/workflows/test.yml`) lints and tests pull requests on the newest
+supported NetBox. Run it by hand before a release to test NetBox 4.7.0 too.
+Docs-only changes skip it, and a new push cancels the run in progress.
 
 ## Lint
 
-`ruff check .` with the settings in `pyproject.toml` (line length 120,
-pycodestyle, pyflakes and import order; NetBox's packages are their own
-import group). It is not run in CI, to save Actions minutes.
+`ruff check .` with the settings in `pyproject.toml`.

@@ -1,23 +1,30 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (2026-12-22)
+
+New:
+
+- Saving, importing and restoring a theme write a log line with the username.
+  `docs/configuration.md` shows how to turn it on.
+- A wrong value in the plugin's settings gives a warning, and the default is
+  used instead.
 
 Changed:
 
 - The plugin declares NetBox 4.7 as its highest supported release. NetBox
-  will not start it on 4.8 or later until a release says it is tested
-  there, since it changes NetBox's status and change action colors.
+  skips it on 4.8 or later until a release says it is tested there.
+- Pages load faster with large logos: only the pages that show or edit them
+  read them.
+- Python 3.12 or later is required, as in NetBox 4.7.
 
 Fixed:
 
 - A page loaded while a theme was being saved, imported or restored could
   keep the old theme or fonts showing for everyone until the next save.
+- A malformed theme file gives a message instead of a server error.
 - Reading an uploaded WOFF font only unpacks the parts needed to show its
   name and weight, with a size limit, instead of every table in full.
-
-Docs:
-
-- Installation (including uninstalling) and usage guides in `docs/`.
+- The theme file example in the documentation matches the format.
 
 ## 0.2.0 (2026-11-01)
 
