@@ -27,6 +27,7 @@ from django.utils.translation import gettext_lazy as _
 
 from . import colors, custom_colors, fonts, logos, statuses
 from .models import EditionChoices, FontFile, Theme
+from .text import is_storable
 
 FORMAT = 1
 # Room for every font file at the largest size, base64 encoded.
@@ -65,21 +66,21 @@ def load(raw):
         raise ValidationError(_('Theme file is too large.'))
     try:
         data = json.loads(raw)
-    except (UnicodeDecodeError, ValueError):
+    except (UnicodeDecodeError, ValueError, RecursionError):
         raise ValidationError(_('Theme file is not valid JSON.'))
     if not isinstance(data, dict) or data.get('netbox_theme') != FORMAT:
         raise ValidationError(_('Not a NetBox theme file.'))
     name = data.get('name') or 'Imported'
-    if not isinstance(name, str):
+    if not is_storable(name):
         raise ValidationError(_('Theme name must be text.'))
     edition = data.get('edition') or EditionChoices.NETBOX
     custom = custom_colors.clean(data.get('custom_colors') or [])
     status_colors = statuses.clean(data.get('status_colors') or {}, {entry['slug'] for entry in custom})
     edition_text = data.get('edition_text') or ''
-    if edition not in EditionChoices.values() or not isinstance(edition_text, str):
+    if edition not in EditionChoices.values() or not is_storable(edition_text):
         raise ValidationError(_('Unknown edition label setting.'))
     site_title, login_message = data.get('site_title') or '', data.get('login_message') or ''
-    if not isinstance(site_title, str) or not isinstance(login_message, str):
+    if not is_storable(site_title) or not is_storable(login_message):
         raise ValidationError(_('Site title and login message must be text.'))
     return {
         'name': name.strip()[:100] or 'Imported',
@@ -113,13 +114,15 @@ def _fonts(data):
             if not isinstance(entry, dict) or not isinstance(entry.get('data'), str):
                 raise ValidationError(_('Font entries need their file data.'))
             key = (entry.get('role'), entry.get('slot'))
-            if key not in fonts.ALL_SLOTS:
+            if not all(isinstance(part, str) for part in key) or key not in fonts.ALL_SLOTS:
                 raise ValidationError(_('Unknown font slot: {role} {slot}').format(role=key[0], slot=key[1]))
             try:
                 raw = base64.b64decode(entry['data'])
             except (binascii.Error, ValueError):
                 raise ValidationError(_('A font file is not valid base64.'))
             filename = str(entry.get('filename') or '')[:200]
+            if not is_storable(filename):
+                raise ValidationError(_('Font file names must be text.'))
             result['fonts'][key] = (fonts.read(raw, filename), raw, filename)
     result['typography'] = fonts.clean_typography(data.get('typography') or {})
     return result

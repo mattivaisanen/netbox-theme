@@ -257,7 +257,7 @@ def check_size(size, filename):
 
 
 def clean_family(name):
-    name = ' '.join(str(name or '').split())[:60]
+    name = ' '.join(str(name or '').replace('\x00', '').split())[:60]
     if not name:
         raise ValidationError(_('Every font needs a family name.'))
     return name
@@ -287,19 +287,19 @@ def clean_typography(values):
     for key, (default, kind, low, high) in SETTINGS.items():
         value = values.get(key, default)
         if kind == 'source':
-            if value not in {source for source, _label in SOURCES[low]}:
+            if not isinstance(value, str) or value not in {source for source, _label in SOURCES[low]}:
                 raise ValidationError(_('Unknown font choice: {value}').format(value=value))
         elif kind == 'number':
             try:
                 value = round(float(value), 3)
-            except (TypeError, ValueError):
+            except (TypeError, ValueError, OverflowError):
                 raise ValidationError(_('{key} must be a number.').format(key=key))
             if not low <= value <= high:
                 raise ValidationError(_('{key} must be between {low} and {high}.').format(key=key, low=low, high=high))
         elif kind == 'weight':
             try:
                 value = int(value)
-            except (TypeError, ValueError):
+            except (TypeError, ValueError, OverflowError):
                 raise ValidationError(_('{key} must be a weight.').format(key=key))
             if value not in WEIGHTS:
                 raise ValidationError(_('{key} must be a weight from 100 to 900.').format(key=key))

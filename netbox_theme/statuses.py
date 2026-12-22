@@ -76,7 +76,7 @@ def clean(mapping, custom_slugs):
             continue
         if value not in known:
             continue  # A status from a plugin that is not installed here.
-        if color not in allowed:
+        if not isinstance(color, str) or color not in allowed:
             raise ValidationError(_('Status {value}: unknown color {color}.').format(value=value, color=color))
         cleaned[value] = color
     return cleaned
@@ -91,7 +91,7 @@ def stored(theme):
     slugs = {entry['slug'] for entry in stored_custom_colors(theme)}
     allowed = set(NETBOX_COLORS) | {f'nbt-{slug}' for slug in slugs}
     mapping = theme.status_colors if isinstance(theme.status_colors, dict) else {}
-    return {value: color for value, color in mapping.items() if color in allowed}
+    return {value: color for value, color in mapping.items() if isinstance(color, str) and color in allowed}
 
 
 def overrides():

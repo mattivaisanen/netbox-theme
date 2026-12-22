@@ -1,5 +1,6 @@
 import logging
 
+from django.template.context_processors import csp
 from django.urls import reverse
 from django.utils.safestring import mark_safe
 
@@ -25,6 +26,7 @@ class ThemeHead(PluginTemplateExtension):
             if theme is None:
                 return ''
             return self.render('netbox_theme/inc/head.html', extra_context={
+                'csp_nonce': self.csp_nonce(),
                 # Values are validated #rrggbb colors (colors.complete), safe in CSS.
                 'light_variables': mark_safe(colors.css_variables(theme.colors('light'))),
                 'dark_variables': mark_safe(colors.css_variables(theme.colors('dark'))),
@@ -47,15 +49,20 @@ class ThemeHead(PluginTemplateExtension):
         match = getattr(self.context.get('request'), 'resolver_match', None)
         return bool(match) and match.view_name == 'plugins:netbox_theme:theme'
 
+    def csp_nonce(self):
+        """Lets the inline script and styles run under a Content Security Policy (NetBox 4.8 and later)."""
+        nonce = csp(self.context['request'])['csp_nonce']
+        return '' if nonce is None else nonce
+
     @staticmethod
     def logo_url(theme, slot):
-        if not theme.logo(slot):
+        if not theme.logo_field(slot):
             return ''
         return f"{reverse('plugins:netbox_theme:logo', args=[slot])}?v={theme.version}"
 
     @staticmethod
     def favicon_url(theme):
-        if not theme or not theme.favicon:
+        if not theme or not theme.has_image('favicon'):
             return ''
         return f"{reverse('plugins:netbox_theme:favicon')}?v={theme.version}"
 

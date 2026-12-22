@@ -1,11 +1,9 @@
 """Colors, logos, theme files and the theme pages."""
 import base64
-import glob
 import json
 import struct
 import zlib
 
-from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.core.exceptions import ValidationError
@@ -13,9 +11,10 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
-from .. import colors, custom_colors, fonts, logos, transfer
+from .. import colors, css, custom_colors, fonts, logos, transfer
 from ..forms import ThemeForm
 from ..models import CACHE_KEY, FONTS_CACHE_KEY, FontFile, Theme
+from ..settings import check_settings, get_setting
 
 URL = 'plugins:netbox_theme:'
 PNG = b'\x89PNG\r\n\x1a\n' + b'\x00' * 32
@@ -109,9 +108,17 @@ def sfnt(family, weight, italic=False):
     return header + body
 
 
-def netbox_font(pattern):
-    """One of NetBox's own font files (collectstatic puts them in STATIC_ROOT)."""
-    return open(sorted(glob.glob(f'{settings.STATIC_ROOT}/{pattern}'))[0], 'rb').read()
+def woff(family, weight, italic=False):
+    """The same font as a WOFF file, with its tables compressed."""
+    ttf = sfnt(family, weight, italic)
+    count = struct.unpack_from('>H', ttf, 4)[0]
+    entries, body = b'', b''
+    for i in range(count):
+        tag, checksum, offset, length = struct.unpack_from('>4sIII', ttf, 12 + 16 * i)
+        packed = zlib.compress(ttf[offset:offset + length])
+        entries += struct.pack('>4sIIII', tag, 44 + 20 * count + len(body), len(packed), length, checksum)
+        body += packed
+    return b'wOFF' + b'\x00' * 8 + struct.pack('>H', count) + b'\x00' * 30 + entries + body
 
 
 class FontFileTests(SimpleTestCase):
@@ -119,8 +126,10 @@ class FontFileTests(SimpleTestCase):
         self.assertEqual(fonts.read(sfnt('Acme Sans', 700, italic=True), 'whatever.ttf'), {
             'family': 'Acme Sans', 'weight': 700, 'style': 'italic', 'variable': False, 'format': 'ttf',
         })
-        woff = fonts.read(netbox_font('roboto-mono-latin-300italic-*.woff'), 'renamed.woff')
-        self.assertEqual((woff['family'], woff['weight'], woff['style']), ('Roboto Mono', 300, 'italic'))
+        info = fonts.read(woff('Acme Sans with a long family name', 300, italic=True), 'renamed.woff')
+        self.assertEqual(
+            (info['family'], info['weight'], info['style']), ('Acme Sans with a long family name', 300, 'italic'),
+        )
 
     def test_woff2_is_guessed_from_the_file_name(self):
         info = fonts.read(b'wOF2' + b'\x00' * 40, 'OpenSans-SemiBoldItalic.woff2')
@@ -143,8 +152,9 @@ class FontFileTests(SimpleTestCase):
     def test_typography(self):
         with self.assertRaises(ValidationError):
             fonts.clean_typography({'body_family': 'font:Missing'})
-        with self.assertRaises(ValidationError):
-            fonts.clean_typography({'base_size': 40})
+        for values in ({'base_size': 40}, {'body_family': ['serif']}, {'headings_weight': float('inf')}):
+            with self.assertRaises(ValidationError, msg=values):
+                fonts.clean_typography(values)
         settings_ = fonts.clean_typography({'body_family': 'uploaded', 'mono_family': 'system-mono',
                                             'base_size': 16, 'tabular_numbers': 'on'})
         variables = fonts.css_variables(settings_, {'body'})
@@ -212,7 +222,13 @@ class ThemeFileTests(TestCase):
         self.assertEqual(loaded['status_colors'], {'active': 'nbt-brand'})
 
     def test_rejects_other_files(self):
-        for raw in (b'not json', b'[]', b'{"name": "x"}', b'{"netbox_theme": 1, "light": {"primary": "x"}}'):
+        for raw in (
+            b'not json', b'[]', b'{"name": "x"}', b'{"netbox_theme": 1, "light": {"primary": "x"}}',
+            b'[' * 200_000,
+            b'{"netbox_theme": 1, "name": "a\\u0000b"}',
+            b'{"netbox_theme": 1, "status_colors": {"active": ["green"]}}',
+            b'{"netbox_theme": 1, "fonts": [{"role": "body", "slot": ["bold"], "data": ""}]}',
+        ):
             with self.assertRaises(ValidationError, msg=raw):
                 transfer.load(raw)
 
@@ -247,6 +263,15 @@ class CacheTests(TestCase):
             self.assertNotIn(FONTS_CACHE_KEY, cache)
 
 
+    def test_cached_theme_leaves_images_out(self):
+        Theme(logo_light=logos.to_data_uri(PNG)).save()
+        Theme.current()
+        theme = Theme.current()  # From the cache.
+        self.assertIn('logo_light', theme.get_deferred_fields())
+        self.assertEqual((theme.logo_field('dark'), theme.has_image('favicon')), ('logo_light', False))
+        self.assertEqual(theme.logo('dark'), logos.to_data_uri(PNG))
+
+
 @NO_CACHE
 class PageTests(TestCase):
     @classmethod
@@ -273,6 +298,7 @@ class PageTests(TestCase):
     def test_superusers_only(self):
         # Even a user granted change_theme cannot edit the global theme.
         from django.contrib.contenttypes.models import ContentType
+
         from users.models import ObjectPermission
 
         permission = ObjectPermission.objects.create(name='theme', actions=['view', 'change'])
@@ -296,7 +322,7 @@ class PageTests(TestCase):
         self.assertContains(page, '--nbt-primary: #123456; --nbt-primary-rgb: 18, 52, 86;')
         # Text on light colors is dark: status colors through -fg, NetBox's named colors directly.
         self.assertContains(page, '--tblr-warning-fg: var(--nbt-warning-on);')
-        self.assertContains(page, 'html[data-bs-theme] .text-bg-yellow')
+        self.assertContains(page, css.netbox_palette_text())
         # Action buttons (btn-green, btn-red...) take the theme's button colors.
         self.assertContains(page, '--nbt-button-delete: #d63939;')
         self.assertContains(page, '--tblr-red-fg: var(--nbt-button-delete-on);')
@@ -366,7 +392,9 @@ class PageTests(TestCase):
         self.assertContains(self.client.get(reverse(URL + 'theme')), 'name="status_color_active"')
 
     def test_logo_size(self):
-        self.client.post(reverse(URL + 'theme'), self.form_data(logo_height=40, logo_margin_bottom=20))
+        with self.assertLogs('netbox_theme', 'INFO') as log:
+            self.client.post(reverse(URL + 'theme'), self.form_data(logo_height=40, logo_margin_bottom=20))
+        self.assertIn("Theme 'Mine' saved by admin", log.output[0])
         page = self.client.get(reverse('home'))
         self.assertContains(page, '.navbar-brand-image { height: 40px; }')
         self.assertContains(page, 'padding-top: 12px !important; padding-bottom: 20px !important;')
@@ -386,6 +414,7 @@ class PageTests(TestCase):
         self.client.post(reverse(URL + 'theme'), self.form_data(logo_login_light=SimpleUploadedFile('l.png', PNG)))
         self.client.logout()
         page = self.client.get(reverse('login'))
+        # The images on the login page must load without signing in.
         login_logo = reverse(URL + 'logo', args=['login_light'])
         self.assertContains(page, 'img.logo.hide-theme-dark { content: url("' + login_logo)
         self.assertNotContains(page, '.navbar-brand-image.hide-theme-dark { content')
@@ -455,6 +484,11 @@ class PageTests(TestCase):
         ))
         self.assertEqual(response.status_code, 200)
         self.assertFalse(Theme.objects.exists())
+
+    @override_settings(PLUGINS_CONFIG={'netbox_theme': {'max_logo_kb': '512', 'max_font_kb': 2048}})
+    def test_wrong_setting_gives_a_warning_and_the_default(self):
+        self.assertEqual([warning.id for warning in check_settings(None)], ['netbox_theme.W001'])
+        self.assertEqual(get_setting('max_logo_kb'), 512)
 
     def test_restore_defaults(self):
         Theme(light={'primary': '#123456'}).save()

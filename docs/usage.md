@@ -26,6 +26,12 @@ only. Changes show on that page right away; everyone else sees them after
   Planned...) for every object type at once, from NetBox's colors or your
   custom ones. *NetBox's* keeps the original color per type.
 
+## What stays NetBox's
+
+- The first part of page titles ("Devices"); only "NetBox" after it changes.
+- The release line at the bottom of the sidebar.
+- The grays of a few details, such as icons and disabled controls.
+
 ## Undo
 
 - *Reset* in a section puts just that section back to NetBox's defaults

@@ -22,7 +22,7 @@ __all__ = ('EditionChoices', 'FontFile', 'Theme')
 
 # Bump CACHE_VERSION whenever a model or its caching changes, so no process reads objects
 # another version cached.
-CACHE_VERSION = 5
+CACHE_VERSION = 6
 CACHE_KEY = f'netbox_theme:v{CACHE_VERSION}:current'
 FONTS_CACHE_KEY = f'netbox_theme:v{CACHE_VERSION}:fonts'
 # Seconds. A safety net: a page that read the old row just before a save was
@@ -39,6 +39,11 @@ def clear_cache_on_commit(key):
     transaction.on_commit(lambda: cache.delete(key))
 
 
+# The Theme fields that hold images (data: URIs).
+IMAGE_FIELDS = (*(f'logo_{slot}' for slot in logos.SLOTS), 'favicon')
+_MISSING = object()
+
+
 class EditionChoices(ChoiceSet):
     """What the edition label ("Community") under the logo shows."""
     NETBOX = 'netbox'
@@ -50,7 +55,6 @@ class EditionChoices(ChoiceSet):
         (HIDDEN, _('Hidden')),
         (CUSTOM, _('Custom text')),
     )
-_MISSING = object()
 
 
 class Theme(models.Model):
@@ -118,25 +122,48 @@ class Theme(models.Model):
 
     @classmethod
     def current(cls):
-        """The saved theme or None, cached until it changes (at most CACHE_TIMEOUT)."""
+        """
+        The saved theme or None, cached until it changes (at most
+        CACHE_TIMEOUT). Every page reads it, so the images are left out: it
+        only knows which ones exist (has_image()), and loads one from the
+        database if it is used.
+        """
         theme = cache.get(CACHE_KEY, _MISSING)
         if theme is _MISSING:
-            theme = cls.objects.filter(pk=1).first()
+            theme = cls.objects.filter(pk=1).defer(*IMAGE_FIELDS).annotate(
+                **{f'has_{field}': ~models.Q(**{field: ''}) for field in IMAGE_FIELDS},
+            ).first()
             cache.set(CACHE_KEY, theme, CACHE_TIMEOUT)
         return theme
+
+    @classmethod
+    def saved(cls):
+        """The saved theme or None, straight from the database with its images: for editing and export."""
+        return cls.objects.filter(pk=1).first()
 
     def colors(self, mode):
         """Every color for `mode`; anything missing or invalid is NetBox's."""
         return colors.complete(getattr(self, mode), mode)
 
-    def logo(self, slot):
-        """The logo for a slot (logos.SLOTS); a dark slot falls back to its light one."""
+    def has_image(self, field):
+        """Whether an image field (IMAGE_FIELDS) is filled, without loading the image."""
+        if field in self.get_deferred_fields():
+            return getattr(self, f'has_{field}')  # Read by current().
+        return bool(getattr(self, field))
+
+    def logo_field(self, slot):
+        """The field with the logo for a slot (logos.SLOTS), or ''; a dark slot falls back to its light one."""
         if slot not in logos.SLOTS:
             return ''
-        value = getattr(self, f'logo_{slot}')
-        if not value and slot.endswith('dark'):
-            value = getattr(self, f"logo_{slot.removesuffix('dark')}light")
-        return value
+        fields = [f'logo_{slot}']
+        if slot.endswith('dark'):
+            fields.append(f"logo_{slot.removesuffix('dark')}light")
+        return next((field for field in fields if self.has_image(field)), '')
+
+    def logo(self, slot):
+        """The logo for a slot as a data: URI, or ''."""
+        field = self.logo_field(slot)
+        return getattr(self, field) if field else ''
 
     @property
     def version(self):

@@ -2,8 +2,8 @@
 
 ## Requirements
 
-- NetBox 4.7 (4.7.0 to the latest 4.7 release). NetBox refuses to start the
-  plugin on a newer minor release until it has been tested there.
+- NetBox 4.7, tested on 4.7.0 and 4.7.7. On an older or newer NetBox, such as
+  4.8, the plugin is skipped with a warning and NetBox starts without it.
 - No other plugins and no extra Python packages.
 
 ## Install
@@ -11,7 +11,7 @@
 1. Install the package into NetBox's Python environment:
 
    ```bash
-   pip install git+https://github.com/mattivaisanen/netbox-theme.git
+   pip install git+https://github.com/mattivaisanen/netbox-theme.git@v0.3.0
    ```
 
    With netbox-docker, add the same line to `plugin_requirements.txt` and
@@ -35,7 +35,7 @@ theme is saved, NetBox looks exactly as shipped.
 ## Upgrade
 
 ```bash
-pip install --upgrade git+https://github.com/mattivaisanen/netbox-theme.git
+pip install --upgrade git+https://github.com/mattivaisanen/netbox-theme.git@v0.3.0
 python manage.py migrate
 ```
 

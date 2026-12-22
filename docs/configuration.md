@@ -16,7 +16,26 @@ PLUGINS_CONFIG = {
 | `max_logo_kb` | int | `512` | Largest logo or favicon file accepted, in kilobytes (uploads and imports). |
 | `max_font_kb` | int | `2048` | Largest font file accepted, in kilobytes (uploads and imports). |
 
+A value that is not a whole number above 0 gives a warning when you run
+`manage.py` commands, and the default is used instead.
+
 Everything else is set under **Plugins → Theme**.
+
+## Who changed the theme
+
+Saving, importing and restoring write one line with the username to the
+`netbox_theme` logger, at the `INFO` level. NetBox shows only warnings by
+default; to keep these lines, add the logger to `LOGGING` in
+`configuration.py`:
+
+```python
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {'console': {'class': 'logging.StreamHandler'}},
+    'loggers': {'netbox_theme': {'handlers': ['console'], 'level': 'INFO'}},
+}
+```
 
 ## Permissions
 
@@ -48,27 +67,30 @@ Everyone sees the saved theme and logo; that needs no permission.
   "login_message": "",
   "custom_colors": [{"slug": "brand", "name": "Brand", "light": "#0b63c5", "dark": "#5aa9ff"}],
   "status_colors": {"active": "nbt-brand", "planned": "purple"},
-  "typography": {"body_family": "font:Acme Sans", "headings_family": "", "mono_family": "system-mono",
-                 "base_size": 14, "line_height": 1.43, "body_weight": 400, "bold_weight": 600,
-                 "headings_weight": 600, "letter_spacing": 0, "headings_letter_spacing": 0,
-                 "headings_case": "none", "tabular_numbers": false},
-  "fonts": [{"family": "Acme Sans", "weight": 400, "style": "normal", "variable": false,
-             "filename": "AcmeSans-Regular.woff2", "data": "<base64>"}]
+  "typography": {"body_family": "uploaded", "headings_family": "", "mono_family": "system-mono",
+                 "base_size": 14, "line_height": 1.43, "headings_weight": 600,
+                 "letter_spacing": 0, "headings_letter_spacing": 0, "headings_case": "none",
+                 "tabular_numbers": false, "match_size": true},
+  "fonts": [{"role": "body", "slot": "regular", "filename": "ExampleSans-Regular.woff2", "data": "<base64>"}]
 }
 ```
 
-*Import* replaces the saved theme. Colors must be `#rrggbb`; unknown names
-are ignored. Missing ones follow the color they were split from in older
-versions (top bar and table header from card background, button and change
-action colors from the status colors, and so on), else
-get NetBox's color. Logos and the favicon are checked like
-uploads; one the file leaves out or empty keeps the saved one. `edition` is `netbox`, `hidden` or `custom`. Widget colors keep
-their `slug` (dashboard widgets store `nbt-<slug>`); a missing slug is made
-from the name. `status_colors` maps a status value to one of NetBox's color
-names or `nbt-<slug>`; statuses this NetBox does not have are skipped. Font sources in
-`typography` are `""` (NetBox's; for headings the body font), `uploaded`,
-`system`, `serif` (body, headings) or `system-mono` (code). Font slots:
-`body` `regular` / `medium` / `bold` / `italic`, `headings` `bold`, `mono`
-`regular`. A file without a `fonts` list keeps the
-saved font files; with one, it replaces them. The
-color names are listed in `netbox_theme/colors.py` (`GROUPS`).
+*Load theme file* replaces the saved theme:
+
+- **Colors** must be `#rrggbb`; unknown names are ignored. Missing ones follow
+  the color they were split from in older versions (the top bar follows the
+  card background, buttons follow the status colors), or else get NetBox's.
+  The names are in `netbox_theme/colors.py` (`GROUPS`).
+- **Logos and the favicon** are checked like uploads. One that is missing or
+  empty keeps the saved one.
+- **`edition`** is `netbox`, `hidden` or `custom`.
+- **Custom colors** keep their `slug`, because dashboard widgets store
+  `nbt-<slug>`. A missing slug is made from the name.
+- **`status_colors`** gives a status one of NetBox's color names or
+  `nbt-<slug>`. Statuses this NetBox does not have are skipped.
+- **Font sources** in `typography` are `""` (NetBox's; for headings the body
+  font), `uploaded`, `system`, `serif` (body and headings) or `system-mono`
+  (code).
+- **Font slots** are `regular`, `medium`, `bold` and `italic` for `body`,
+  `bold` for `headings` and `regular` for `mono`. A file without a `fonts`
+  list keeps the saved font files; a list replaces them.

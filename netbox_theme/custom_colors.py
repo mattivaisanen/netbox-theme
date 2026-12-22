@@ -15,6 +15,7 @@ from django.utils.text import slugify
 from django.utils.translation import gettext_lazy as _
 
 from .colors import is_color, readable_text
+from .text import is_storable
 
 logger = logging.getLogger('netbox_theme')
 
@@ -25,7 +26,7 @@ MAX_COLORS = 30
 def clean(entries):
     """Validated custom colors. Raises ValidationError."""
     if not isinstance(entries, list):
-        raise ValidationError(_('Widget colors must be a list.'))
+        raise ValidationError(_('Custom colors must be a list.'))
     if len(entries) > MAX_COLORS:
         raise ValidationError(_('At most {count} custom colors.').format(count=MAX_COLORS))
     cleaned, slugs = [], set()
@@ -33,7 +34,7 @@ def clean(entries):
         if not isinstance(entry, dict):
             raise ValidationError(_('Each custom color needs a name and two colors.'))
         name = entry.get('name').strip() if isinstance(entry.get('name'), str) else ''
-        if not name or len(name) > 50:
+        if not name or len(name) > 50 or not is_storable(name):
             raise ValidationError(_('Each custom color needs a name of up to 50 characters.'))
         if not (is_color(entry.get('light')) and is_color(entry.get('dark'))):
             raise ValidationError(_('{name}: colors must be #rrggbb.').format(name=name))

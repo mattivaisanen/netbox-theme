@@ -1,5 +1,7 @@
 """Small CSS snippets built from theme settings (see inc/head.html)."""
+from django.conf import settings
 from django.utils.safestring import mark_safe
+from packaging.version import parse
 
 from .models import EditionChoices
 
@@ -58,6 +60,7 @@ def logo_size(height, top, bottom):
 
 # NetBox's named colors (dashboard widgets, choice badges). netbox.css puts
 # near-white text on all of them, which is hard to read on the light ones.
+# These are NetBox 4.7's; later releases pick readable text themselves.
 NETBOX_PALETTE = {
     'blue': '#066fd1', 'azure': '#4299e1', 'indigo': '#4263eb', 'purple': '#ae3ec9', 'pink': '#d6336c',
     'red': '#d63939', 'orange': '#f76707', 'yellow': '#f59f00', 'lime': '#74b816', 'green': '#2fb344',
@@ -69,6 +72,8 @@ def netbox_palette_text():
     """Dark text on NetBox's named colors where it reads better than white."""
     from .colors import DARK_TEXT, readable_text
 
+    if parse(settings.RELEASE.version) >= parse('4.8.0'):
+        return ''
     names = [name for name, value in NETBOX_PALETTE.items() if readable_text(value) == DARK_TEXT]
     if not names:
         return ''

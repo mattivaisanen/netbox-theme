@@ -188,7 +188,8 @@ html[data-bs-theme] .navbar-vertical.navbar-expand-lg .dropdown-item > a,
 html[data-bs-theme] .navbar-vertical.navbar-expand-lg .navbar-toggler { color: var(--nbt-sidebar-text) !important; }
 html[data-bs-theme] .navbar-vertical.navbar-expand-lg .text-muted,
 html[data-bs-theme] .navbar-vertical.navbar-expand-lg .netbox-edition { color: color-mix(in srgb, var(--nbt-sidebar-text) 65%, transparent) !important; }
-html[data-bs-theme] .navbar-vertical.navbar-expand-lg .text-secondary { color: var(--nbt-sidebar-accent) !important; }
+/* The doubled class wins over NetBox 4.8's dark mode rule. */
+html[data-bs-theme] .navbar-vertical.navbar-expand-lg .text-secondary.text-secondary { color: var(--nbt-sidebar-accent) !important; }
 html[data-bs-theme] .navbar-vertical.navbar-expand-lg .nav-item.dropdown.active:after { border-color: var(--nbt-sidebar-accent) !important; }
 html[data-bs-theme] .navbar-vertical.navbar-expand-lg .dropdown-item.active,
 html[data-bs-theme] .navbar-vertical.navbar-expand-lg .dropdown-item:hover { background-color: var(--tblr-navbar-active-bg) !important; }
@@ -217,15 +218,16 @@ html[data-bs-theme] .rack_elevation svg {
 }
 
 /* Fonts (fonts.py). Each --nbt-font* variable is only set when the theme
-   changes it; the fallbacks are NetBox's own values. */
+   changes it; the fallbacks are NetBox's own values ("Roboto Mono Variable" is
+   what NetBox 4.8 calls its code font). */
 html[data-bs-theme] {
   --tblr-font-sans-serif: var(--nbt-font-body, Inter, system-ui, sans-serif);
   --tblr-body-font-family: var(--nbt-font-body, Inter, system-ui, sans-serif);
-  --tblr-font-monospace: var(--nbt-font-mono, "Roboto Mono");
+  --tblr-font-monospace: var(--nbt-font-mono, "Roboto Mono", "Roboto Mono Variable", monospace);
   --tblr-body-font-size: var(--nbt-font-size, .875rem);
   --tblr-body-line-height: var(--nbt-line-height, 1.4285714286);
-  --tblr-body-font-weight: var(--nbt-body-weight, 400);
-  --tblr-font-weight-bold: var(--nbt-bold-weight, 600);
+  --tblr-body-font-weight: 400;
+  --tblr-font-weight-bold: 600;
   --tblr-font-weight-headings: var(--nbt-headings-weight, var(--tblr-font-weight-bold));
 }
 html[data-bs-theme] body {

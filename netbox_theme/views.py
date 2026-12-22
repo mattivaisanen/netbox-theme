@@ -1,3 +1,5 @@
+import logging
+
 from django.contrib import messages
 from django.contrib.auth.mixins import UserPassesTestMixin
 from django.core.exceptions import ValidationError
@@ -17,6 +19,13 @@ from .template_content import ThemeHead
 SAMPLE_WEIGHTS = {'regular': 400, 'medium': 500, 'bold': 600, 'italic': 400}
 HOME = 'plugins:netbox_theme:theme'
 
+logger = logging.getLogger('netbox_theme')
+
+
+def log_change(request, action, name=''):
+    """Who changed the theme: it is not in NetBox's changelog, being a setting and not an object."""
+    logger.info('Theme %s%s by %s', f'{name!r} ' if name else '', action, request.user.get_username())
+
 
 class ThemeAdminMixin(UserPassesTestMixin):
     """
@@ -32,17 +41,18 @@ class ThemeView(ThemeAdminMixin, View):
     template_name = 'netbox_theme/theme.html'
 
     def get(self, request):
-        theme = Theme.current()
+        theme = Theme.saved()
         return self.render(request, ThemeForm(initial=ThemeForm.initial_for(theme)), theme)
 
     def post(self, request):
-        theme = Theme.current()
+        theme = Theme.saved()
         form = ThemeForm(request.POST, request.FILES)
         if not form.is_valid():
             return self.render(request, form, theme)
         with transaction.atomic():
             form.apply(theme or Theme()).save()
             form.save_fonts()
+        log_change(request, 'saved', form.cleaned_data['name'])
         messages.success(request, _('Theme saved.'))
         for role in form.fonts_put_in_use:
             messages.info(request, _('{role}: now drawn in the uploaded font.').format(role=role))
@@ -156,13 +166,14 @@ class ThemeResetView(ThemeAdminMixin, View):
     """Restore NetBox defaults: forget the saved theme and logos."""
     def post(self, request):
         Theme.reset()
+        log_change(request, 'deleted (NetBox defaults restored)')
         messages.success(request, _('NetBox default colors and logo restored.'))
         return redirect(HOME)
 
 
 class ThemeExportView(ThemeAdminMixin, View):
     def get(self, request):
-        theme = Theme.current() or Theme()
+        theme = Theme.saved() or Theme()
         response = JsonResponse(transfer.dump(theme), json_dumps_params={'indent': 2})
         response['Content-Disposition'] = 'attachment; filename="netbox-theme.json"'
         return response
@@ -179,7 +190,7 @@ class ThemeImportView(ThemeAdminMixin, View):
             return redirect(HOME)
         values = dict(form.cleaned_data['file'])
         font_files = values.pop('fonts', None)
-        theme = Theme.current() or Theme()
+        theme = Theme.saved() or Theme()
         with transaction.atomic():
             for field, value in values.items():
                 setattr(theme, field, value)
@@ -188,6 +199,7 @@ class ThemeImportView(ThemeAdminMixin, View):
                 FontFile.clear()
                 for (role, slot), (info, raw, filename) in font_files.items():
                     FontFile.put(role, slot, info, raw, filename)
+        log_change(request, 'imported', theme.name)
         messages.success(request, _('Theme "{name}" imported.').format(name=theme.name))
         return redirect(HOME)
 
@@ -202,7 +214,10 @@ class LogoView(View):
 
     def get(self, request, slot=None):
         theme = Theme.current()
-        logo = self.image(theme, slot) if theme else ''
+        try:
+            logo = self.image(theme, slot) if theme else ''
+        except Theme.DoesNotExist:  # Deleted since the cached theme was read.
+            logo = ''
         if not logo:
             raise Http404
         try:
