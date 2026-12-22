@@ -6,7 +6,7 @@
 {% block head %}
   {# The colors being edited, so the page shows them before the script runs (and with no saved theme). #}
   {% include 'netbox_theme/inc/head.html' %}
-  <style>
+  <style nonce="{{ csp_nonce }}">
     .nbt-color .form-control-color { width: 2.5rem; padding: .2rem; flex: none; }
     .nbt-color .nbt-hex { width: 6.5rem; flex: none; }
     .nbt-logo-preview { height: 2rem; max-width: 100%; }
@@ -349,7 +349,7 @@
 
 {{ preset_colors|json_script:"nbt-presets" }}
 {{ editor_config|json_script:"nbt-editor-config" }}
-<script>
+<script nonce="{{ csp_nonce }}">
   (function () {
     var root = document.documentElement;
     var presets = JSON.parse(document.getElementById('nbt-presets').textContent);
@@ -420,6 +420,7 @@
 
     // Show a chosen logo in the sidebar before it is saved.
     var logoStyle = document.createElement('style');
+    logoStyle.nonce = '{{ csp_nonce }}';
     document.head.appendChild(logoStyle);
     var chosen = {};
     var savedDark = {{ theme.logo_dark|yesno:"true,false" }};
@@ -445,7 +446,7 @@
       link.href = url;
     }
 
-    // Edition label: same CSS as template_content.edition_css().
+    // Edition label: same CSS as css.edition().
     var edition = document.getElementById('{{ form.edition.id_for_label }}');
     var editionText = document.getElementById('{{ form.edition_text.id_for_label }}');
     function cssString(text) {
@@ -487,7 +488,7 @@
     }
     sizes.forEach(function (input) { input.addEventListener('input', applyLogoSize); });
 
-    // Widget colors: add and remove rows; each row's sample header follows the current mode.
+    // Custom colors: add and remove rows; each row's sample header follows the current mode.
     var rows = document.getElementById('nbt-custom-colors');
     function drawSamples() {
       var mode = currentMode();

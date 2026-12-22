@@ -11,12 +11,14 @@ from django.utils.translation import gettext_lazy as _
 
 from netbox.plugins import PluginConfig
 
+from .settings import DEFAULTS
+
 
 class ThemeConfig(PluginConfig):
     name = 'netbox_theme'
     verbose_name = _('Theme')
     description = "Colors, logos and fonts for NetBox's web UI, set by admins for every user."
-    version = '0.2.0'
+    version = '0.3.0'
     author = 'Matti'
     base_url = 'theme'
     # Only claim what CI tests (.github/workflows/test.yml). The plugin
@@ -25,12 +27,7 @@ class ThemeConfig(PluginConfig):
     min_version = '4.7.0'
     max_version = '4.7.99'
 
-    default_settings = {
-        # Largest logo file accepted, in kilobytes.
-        'max_logo_kb': 512,
-        # Largest font file accepted, in kilobytes.
-        'max_font_kb': 2048,
-    }
+    default_settings = DEFAULTS
 
     menu_items = 'navigation.menu_items'
     template_extensions = 'template_content.template_extensions'

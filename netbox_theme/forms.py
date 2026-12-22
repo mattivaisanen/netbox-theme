@@ -162,7 +162,7 @@ class ThemeForm(forms.Form):
         return {value: self.data.get(f'status_color_{value}', '') for value, _label in statuses.statuses()}
 
     def custom_color_rows(self):
-        """Widget color rows as submitted (or initial), for clean() and the template."""
+        """Custom color rows as submitted (or initial), for clean() and the template."""
         if not self.is_bound:
             return self.initial.get('custom_colors', [])
         columns = [self.data.getlist(f'custom_color_{key}') for key in ('slug', 'name', 'light', 'dark')]

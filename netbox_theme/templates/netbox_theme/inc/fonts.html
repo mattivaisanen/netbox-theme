@@ -20,7 +20,7 @@
           <label class="form-label h4" for="typography_{{ role }}_family">{{ label }}</label>
           <select name="typography_{{ role }}_family" id="typography_{{ role }}_family" class="form-select mb-2"
                   data-nbt-font-var="--nbt-font-{{ role }}" data-nbt-font-role="{{ role }}"
-                  data-nbt-netbox="{% if role == 'body' %}Inter, system-ui, sans-serif{% elif role == 'mono' %}&quot;Roboto Mono&quot;{% else %}inherit{% endif %}">
+                  data-nbt-netbox="{% if role == 'body' %}Inter, system-ui, sans-serif{% elif role == 'mono' %}&quot;Roboto Mono&quot;, &quot;Roboto Mono Variable&quot;, monospace{% else %}inherit{% endif %}">
             {% for source, source_label, stack in sources %}
               <option value="{{ source }}" data-nbt-stack="{{ stack }}"{% if source == chosen %} selected{% endif %}>{{ source_label }}</option>
             {% endfor %}
