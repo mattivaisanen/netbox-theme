@@ -53,9 +53,9 @@ class ThemeView(ThemeAdminMixin, View):
             form.apply(theme or Theme()).save()
             form.save_fonts()
         log_change(request, 'saved', form.cleaned_data['name'])
-        messages.success(request, _('Theme saved.'))
+        messages.success(request, _('The theme was saved.'))
         for role in form.fonts_put_in_use:
-            messages.info(request, _('{role}: now drawn in the uploaded font.').format(role=role))
+            messages.info(request, _('{role}: the uploaded font is now used.').format(role=role))
         return redirect(HOME)
 
     def render(self, request, form, theme):
@@ -167,7 +167,7 @@ class ThemeResetView(ThemeAdminMixin, View):
     def post(self, request):
         Theme.reset()
         log_change(request, 'deleted (NetBox defaults restored)')
-        messages.success(request, _('NetBox default colors and logo restored.'))
+        messages.success(request, _('The NetBox default colors, logos and fonts were restored.'))
         return redirect(HOME)
 
 
@@ -186,7 +186,7 @@ class ThemeImportView(ThemeAdminMixin, View):
         if not form.is_valid():
             for errors in form.errors.values():
                 for error in errors:
-                    messages.error(request, _('Import failed: {error}').format(error=error))
+                    messages.error(request, _('The import failed: {error}').format(error=error))
             return redirect(HOME)
         values = dict(form.cleaned_data['file'])
         font_files = values.pop('fonts', None)
@@ -200,7 +200,7 @@ class ThemeImportView(ThemeAdminMixin, View):
                 for (role, slot), (info, raw, filename) in font_files.items():
                     FontFile.put(role, slot, info, raw, filename)
         log_change(request, 'imported', theme.name)
-        messages.success(request, _('Theme "{name}" imported.').format(name=theme.name))
+        messages.success(request, _('The theme "{name}" was imported.').format(name=theme.name))
         return redirect(HOME)
 
 

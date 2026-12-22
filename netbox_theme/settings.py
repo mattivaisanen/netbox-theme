@@ -29,7 +29,8 @@ def check_settings(app_configs, **kwargs):
     """Warns about wrong values. Runs with manage.py commands such as migrate."""
     return [
         Warning(
-            f'{PLUGIN}: {key} must be a whole number above 0; {default} is used instead.', id=f'{PLUGIN}.W00{number}',
+            f'{PLUGIN}: {key} must be a whole number above 0. The default {default} is used.',
+            id=f'{PLUGIN}.W00{number}',
         )
         for number, (key, default) in enumerate(DEFAULTS.items(), start=1)
         if not _is_valid(get_plugin_config(PLUGIN, key))

@@ -51,7 +51,7 @@ class EditionChoices(ChoiceSet):
     CUSTOM = 'custom'
 
     CHOICES = (
-        (NETBOX, _("NetBox's")),
+        (NETBOX, _('NetBox default')),
         (HIDDEN, _('Hidden')),
         (CUSTOM, _('Custom text')),
     )

@@ -6,7 +6,7 @@ only. Changes show on that page right away; everyone else sees them after
 
 ## Make a theme
 
-1. *Choose a preset* as a starting point, or keep NetBox's colors.
+1. *Select a preset* as a starting point, or keep NetBox's colors.
 2. Adjust any color under **Light mode** and **Dark mode**. The *Sample*
    card and the page itself redraw as you pick; *Light* / *Dark* at the top
    preview either mode without changing your own setting.
@@ -20,11 +20,11 @@ only. Changes show on that page right away; everyone else sees them after
 ## Brand colors and statuses
 
 - **Custom colors** adds named colors with a light and a dark value. Use
-  *Add colors from a color pack (.ase)* to import a brand kit's swatches.
+  *Add Colors from File (.ase)* to import a brand kit's swatches.
 - Dashboard widgets then offer them under *Theme* in their *Color* field.
 - **Status colors** sets the badge color of each status value (Active,
   Planned...) for every object type at once, from NetBox's colors or your
-  custom ones. *NetBox's* keeps the original color per type.
+  custom ones. *NetBox default* keeps the original color per type.
 
 ## What stays NetBox's
 

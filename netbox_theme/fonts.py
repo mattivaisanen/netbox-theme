@@ -40,7 +40,7 @@ WEIGHTS = (100, 200, 300, 400, 500, 600, 700, 800, 900)
 ROLES = (
     ('body', _('Body text')),
     ('headings', _('Headings')),
-    ('mono', _('Code and configs')),
+    ('mono', _('Code and configurations')),
 )
 # role -> ((slot, label, CSS font-weight range, font-style), ...). Ranges make
 # one file serve neighbouring weights (Regular also draws light text).
@@ -64,7 +64,7 @@ ALL_SLOTS = {(role, slot) for role, slots in SLOTS.items() for slot, *_rest in s
 # headings the body font), 'uploaded' the role's own files, or a system font.
 SOURCES = {
     'body': (
-        ('', _("NetBox's (Inter)")),
+        ('', _('NetBox default (Inter)')),
         ('uploaded', _('Uploaded font')),
         ('system', _('System sans-serif')),
         ('serif', _('System serif')),
@@ -76,7 +76,7 @@ SOURCES = {
         ('serif', _('System serif')),
     ),
     'mono': (
-        ('', _("NetBox's (Roboto Mono)")),
+        ('', _('NetBox default (Roboto Mono)')),
         ('uploaded', _('Uploaded font')),
         ('system-mono', _('System monospace')),
     ),
@@ -139,11 +139,11 @@ MAX_TABLE_BYTES = 1024 * 1024
 def _inflate(raw, orig_length):
     """A WOFF table's zlib data, decompressed to at most MAX_TABLE_BYTES. Raises ValueError."""
     if orig_length > MAX_TABLE_BYTES:
-        raise ValueError('font table too large')
+        raise ValueError('the font table is too large')
     inflater = zlib.decompressobj()
     table = inflater.decompress(raw, MAX_TABLE_BYTES)
     if inflater.unconsumed_tail:
-        raise ValueError('font table too large')
+        raise ValueError('the font table is too large')
     return table
 
 
@@ -237,7 +237,7 @@ def read(data, filename=''):
     check_size(len(data), filename)
     fmt = sniff(data)
     if fmt is None:
-        raise ValidationError(_('{name}: not a WOFF2, WOFF, TTF or OTF font.').format(name=filename))
+        raise ValidationError(_('{name}: this is not a WOFF2, WOFF, TTF or OTF font.').format(name=filename))
     info = _from_filename(filename)
     if fmt != 'woff2':
         try:
@@ -253,13 +253,13 @@ def check_size(size, filename):
     """Raises ValidationError for a font file of `size` bytes over `max_font_kb`."""
     limit = get_setting('max_font_kb')
     if size > limit * 1024:
-        raise ValidationError(_('{name}: larger than {kb} KB.').format(name=filename, kb=limit))
+        raise ValidationError(_('{name}: the file is larger than {kb} KB.').format(name=filename, kb=limit))
 
 
 def clean_family(name):
     name = ' '.join(str(name or '').replace('\x00', '').split())[:60]
     if not name:
-        raise ValidationError(_('Every font needs a family name.'))
+        raise ValidationError(_('Every font must have a family name.'))
     return name
 
 
@@ -300,9 +300,9 @@ def clean_typography(values):
             try:
                 value = int(value)
             except (TypeError, ValueError, OverflowError):
-                raise ValidationError(_('{key} must be a weight.').format(key=key))
+                raise ValidationError(_('{key} must be a font weight.').format(key=key))
             if value not in WEIGHTS:
-                raise ValidationError(_('{key} must be a weight from 100 to 900.').format(key=key))
+                raise ValidationError(_('{key} must be a font weight from 100 to 900.').format(key=key))
         elif kind == 'choice':
             if value not in low:
                 raise ValidationError(_('{key}: unknown value.').format(key=key))

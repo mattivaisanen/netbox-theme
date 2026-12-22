@@ -115,7 +115,7 @@ variables inline.
 `custom_colors.py`: named colors, used by widgets and statuses as
 `nbt-<slug>`. Color packs (Adobe Swatch Exchange, .ase) are read in the
 editor's script (`aseSwatches()`): RGB, CMYK (simple conversion, no color
-profile), Gray and Lab swatches become rows like *Add color* makes, so the
+profile), Gray and Lab swatches become rows like *Add Color* makes, so the
 server only ever sees the usual form fields.
 
 A dashboard widget's color is a name NetBox puts in a class:

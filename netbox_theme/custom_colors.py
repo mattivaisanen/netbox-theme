@@ -28,7 +28,7 @@ def clean(entries):
     if not isinstance(entries, list):
         raise ValidationError(_('Custom colors must be a list.'))
     if len(entries) > MAX_COLORS:
-        raise ValidationError(_('At most {count} custom colors.').format(count=MAX_COLORS))
+        raise ValidationError(_('You can add at most {count} custom colors.').format(count=MAX_COLORS))
     cleaned, slugs = [], set()
     for entry in entries:
         if not isinstance(entry, dict):
@@ -37,12 +37,12 @@ def clean(entries):
         if not name or len(name) > 50 or not is_storable(name):
             raise ValidationError(_('Each custom color needs a name of up to 50 characters.'))
         if not (is_color(entry.get('light')) and is_color(entry.get('dark'))):
-            raise ValidationError(_('{name}: colors must be #rrggbb.').format(name=name))
+            raise ValidationError(_('{name}: colors must be in the format #rrggbb.').format(name=name))
         slug = slugify(entry.get('slug') or name)[:50]
         if not slug:
-            raise ValidationError(_('{name}: the name needs a letter or digit.').format(name=name))
+            raise ValidationError(_('{name}: the name must contain a letter or a digit.').format(name=name))
         if slug in slugs:
-            raise ValidationError(_('{name}: two custom colors have the same name.').format(name=name))
+            raise ValidationError(_('{name}: this name is used by more than one custom color.').format(name=name))
         slugs.add(slug)
         cleaned.append({'slug': slug, 'name': name, 'light': entry['light'].lower(), 'dark': entry['dark'].lower()})
     return cleaned
@@ -100,7 +100,8 @@ def install():
     for form in (DashboardWidgetForm, DashboardWidgetAddForm):
         field = form.base_fields.get('color')
         if field is None:
-            logger.warning('netbox_theme: %s has no color field; custom colors not offered', form.__name__)
+            logger.warning('netbox_theme: %s has no color field, so custom colors are not available '
+                           'there', form.__name__)
             continue
         if getattr(field, '_netbox_theme', False):
             continue  # The add form shares the base form's field object.

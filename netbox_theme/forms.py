@@ -27,28 +27,29 @@ class ThemeForm(forms.Form):
     logo_light = forms.FileField(label=_('Sidebar, light mode'), required=False)
     logo_dark = forms.FileField(
         label=_('Sidebar, dark mode'), required=False,
-        help_text=_('Leave empty to use the light mode logo in dark mode too.'),
+        help_text=_('Leave blank to use the light mode logo in dark mode.'),
     )
     logo_login_light = forms.FileField(
-        label=_('Login page, light mode'), required=False, help_text=_("Leave empty for NetBox's logo."),
+        label=_('Login page, light mode'), required=False, help_text=_('Leave blank to use the NetBox logo.'),
     )
     logo_login_dark = forms.FileField(
         label=_('Login page, dark mode'), required=False,
-        help_text=_('Leave empty to use the light mode logo in dark mode too.'),
+        help_text=_('Leave blank to use the light mode logo in dark mode.'),
     )
     favicon = forms.FileField(
-        label=_('Favicon'), required=False, help_text=_("ICO, SVG, PNG, JPEG, GIF or WebP. Leave empty for NetBox's."),
+        label=_('Favicon'), required=False, help_text=_('ICO, SVG, PNG, JPEG, GIF or WebP. Leave blank to use the '
+                                                        'NetBox icon.'),
     )
     edition = forms.ChoiceField(label=_('Edition label'), choices=EditionChoices,
-                                help_text=_('The "Community" text under the logo and on the login page.'))
+                                help_text=_('The text "Community" under the logo and on the login page.'))
     edition_text = forms.CharField(label=_('Text'), max_length=50, required=False)
     site_title = forms.CharField(
         label=_('Site title'), max_length=50, required=False,
-        help_text=_('Replaces "NetBox" in browser tab titles. Leave empty for NetBox.'),
+        help_text=_('Replaces "NetBox" in browser tab titles. Leave blank to use "NetBox".'),
     )
     login_message = forms.CharField(
         label=_('Message'), max_length=500, required=False, widget=forms.Textarea(attrs={'rows': 3}),
-        help_text=_('Plain text shown under the logo on the login page.'),
+        help_text=_('Plain text under the logo on the login page.'),
     )
     logo_height = forms.IntegerField(label=_('Height'), min_value=16, max_value=120)
     logo_margin_top = forms.IntegerField(label=_('Space above'), min_value=0, max_value=80)
@@ -62,7 +63,7 @@ class ThemeForm(forms.Form):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fonts_put_in_use = []
-        hex_color = RegexValidator(colors.HEX, _('Enter a color as #rrggbb.'))
+        hex_color = RegexValidator(colors.HEX, _('Enter a color in the format #rrggbb.'))
         for mode in colors.MODES:
             for _group, _label, tokens in colors.GROUPS:
                 for token, label in tokens:
@@ -233,5 +234,5 @@ class ThemeImportForm(forms.Form):
         """The theme's field values (transfer.load), or a form error."""
         upload = self.cleaned_data['file']
         if upload.size > transfer.MAX_FILE_BYTES:  # Before reading it into memory.
-            raise ValidationError(_('Theme file is too large.'))
+            raise ValidationError(_('The theme file is too large.'))
         return transfer.load(upload.read())

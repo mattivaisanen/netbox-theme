@@ -16,7 +16,7 @@ MODES = ('light', 'dark')
 GROUPS = (
     ('brand', _('Brand'), (
         ('primary', _('Primary')),
-        ('primary_fg', _('Text on primary')),
+        ('primary_fg', _('Text on primary color')),
         ('link', _('Links')),
     )),
     ('page', _('Page'), (
@@ -169,11 +169,11 @@ def complete(colors, mode):
 def validate(colors, mode):
     """Like complete(), but a value that is there and not a #rrggbb color is an error."""
     if not isinstance(colors, dict):
-        raise ValidationError(_('{mode}: expected an object of colors.').format(mode=mode))
+        raise ValidationError(_('{mode}: must be an object with colors.').format(mode=mode))
     bad = sorted(token for token in TOKENS if token in colors and not is_color(colors[token]))
     if bad:
         raise ValidationError(
-            _('{mode}: not a #rrggbb color: {tokens}').format(mode=mode, tokens=', '.join(bad))
+            _('{mode}: these are not #rrggbb colors: {tokens}').format(mode=mode, tokens=', '.join(bad))
         )
     return complete(colors, mode)
 
