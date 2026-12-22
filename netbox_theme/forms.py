@@ -1,11 +1,10 @@
 from django import forms
-from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.utils.translation import gettext_lazy as _
 
 from . import colors, custom_colors, fonts, logos, statuses, transfer
-from .models import FONTS_CACHE_KEY, EditionChoices, FontFile, Theme
+from .models import FONTS_CACHE_KEY, EditionChoices, FontFile, Theme, clear_cache_on_commit
 
 __all__ = ('ThemeForm', 'ThemeImportForm')
 
@@ -154,7 +153,7 @@ class ThemeForm(forms.Form):
             FontFile.objects.filter(role=role, slot=slot).delete()
         for (role, slot), (info, raw, filename) in data['font_uploads'].items():
             FontFile.put(role, slot, info, raw, filename)
-        cache.delete(FONTS_CACHE_KEY)
+        clear_cache_on_commit(FONTS_CACHE_KEY)
 
     def status_color_values(self):
         """{status value: color} as submitted (or initial); '' is NetBox's."""

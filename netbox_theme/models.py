@@ -11,7 +11,7 @@ from datetime import datetime
 
 from django.core.cache import cache
 from django.core.validators import MaxValueValidator, MinValueValidator
-from django.db import models
+from django.db import models, transaction
 from django.utils.translation import gettext_lazy as _
 
 from utilities.choices import ChoiceSet
@@ -20,11 +20,23 @@ from . import colors, logos
 
 __all__ = ('EditionChoices', 'FontFile', 'Theme')
 
-# Bump CACHE_VERSION whenever a model changes, so no process reads objects
+# Bump CACHE_VERSION whenever a model or its caching changes, so no process reads objects
 # another version cached.
-CACHE_VERSION = 4
+CACHE_VERSION = 5
 CACHE_KEY = f'netbox_theme:v{CACHE_VERSION}:current'
 FONTS_CACHE_KEY = f'netbox_theme:v{CACHE_VERSION}:fonts'
+# Seconds. A safety net: a page that read the old row just before a save was
+# committed can still cache it just after, and a database restore clears nothing.
+CACHE_TIMEOUT = 300
+
+
+def clear_cache_on_commit(key):
+    """
+    Clear a cached value once the current transaction is committed (at once
+    outside one). Any earlier, another request could read the old row and
+    cache it again.
+    """
+    transaction.on_commit(lambda: cache.delete(key))
 
 
 class EditionChoices(ChoiceSet):
@@ -90,27 +102,27 @@ class Theme(models.Model):
     def save(self, *args, **kwargs):
         self.pk = 1
         super().save(*args, **kwargs)
-        cache.delete(CACHE_KEY)
+        clear_cache_on_commit(CACHE_KEY)
 
     def delete(self, *args, **kwargs):
         result = super().delete(*args, **kwargs)
-        cache.delete(CACHE_KEY)
+        clear_cache_on_commit(CACHE_KEY)
         return result
 
     @classmethod
     def reset(cls):
         """Back to NetBox's own colors and logo."""
         cls.objects.all().delete()
-        cache.delete(CACHE_KEY)
+        clear_cache_on_commit(CACHE_KEY)
         FontFile.clear()
 
     @classmethod
     def current(cls):
-        """The saved theme or None, cached until it changes."""
+        """The saved theme or None, cached until it changes (at most CACHE_TIMEOUT)."""
         theme = cache.get(CACHE_KEY, _MISSING)
         if theme is _MISSING:
             theme = cls.objects.filter(pk=1).first()
-            cache.set(CACHE_KEY, theme, None)
+            cache.set(CACHE_KEY, theme, CACHE_TIMEOUT)
         return theme
 
     def colors(self, mode):
@@ -159,17 +171,17 @@ class FontFile(models.Model):
 
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)
-        cache.delete(FONTS_CACHE_KEY)
+        clear_cache_on_commit(FONTS_CACHE_KEY)
 
     def delete(self, *args, **kwargs):
         result = super().delete(*args, **kwargs)
-        cache.delete(FONTS_CACHE_KEY)
+        clear_cache_on_commit(FONTS_CACHE_KEY)
         return result
 
     @classmethod
     def clear(cls):
         cls.objects.all().delete()
-        cache.delete(FONTS_CACHE_KEY)
+        clear_cache_on_commit(FONTS_CACHE_KEY)
 
     @classmethod
     def put(cls, role, slot, info, raw, filename):
@@ -186,7 +198,7 @@ class FontFile(models.Model):
     @classmethod
     def listed(cls):
         """
-        Every font file as a plain record (no data), cached until one changes.
+        Every font file as a plain record (no data), cached like the theme.
         Plain values, not model instances: a cached instance with a deferred
         field reloads it from the database, and fails if the row is gone.
         """
@@ -194,7 +206,7 @@ class FontFile(models.Model):
         if records is None:
             records = list(cls.objects.values('pk', 'role', 'slot', 'detected', 'variable', 'format', 'filename',
                                               'updated'))
-            cache.set(FONTS_CACHE_KEY, records, None)
+            cache.set(FONTS_CACHE_KEY, records, CACHE_TIMEOUT)
         return [FontRecord(**record) for record in records]
 
     @classmethod

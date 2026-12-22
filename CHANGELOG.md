@@ -10,6 +10,8 @@ Changed:
 
 Fixed:
 
+- A page loaded while a theme was being saved, imported or restored could
+  keep the old theme or fonts showing for everyone until the next save.
 - Reading an uploaded WOFF font only unpacks the parts needed to show its
   name and weight, with a size limit, instead of every table in full.
 
