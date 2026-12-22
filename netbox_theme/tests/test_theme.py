@@ -14,7 +14,8 @@ from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
 from .. import colors, custom_colors, fonts, logos, transfer
-from ..models import FontFile, Theme
+from ..forms import ThemeForm
+from ..models import CACHE_KEY, FONTS_CACHE_KEY, FontFile, Theme
 
 URL = 'plugins:netbox_theme:'
 PNG = b'\x89PNG\r\n\x1a\n' + b'\x00' * 32
@@ -23,6 +24,9 @@ SVG = b'<?xml version="1.0"?>\n<svg xmlns="http://www.w3.org/2000/svg" width="10
 # run inside a live NetBox never leaves its theme (or "no theme") in the
 # shared cache, where live NetBox would read it.
 LOCAL_CACHE = override_settings(CACHES={'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'}})
+# Page tests go without a cache: each runs in a transaction that is never
+# committed, so the cached theme would not be cleared between requests.
+NO_CACHE = override_settings(CACHES={'default': {'BACKEND': 'django.core.cache.backends.dummy.DummyCache'}})
 
 
 class ColorTests(SimpleTestCase):
@@ -214,6 +218,36 @@ class ThemeFileTests(TestCase):
 
 
 @LOCAL_CACHE
+class CacheTests(TestCase):
+    """A page loaded while a save is under way must not keep the old theme or fonts cached."""
+    def setUp(self):
+        cache.clear()
+
+    def test_theme_cache_is_cleared_after_commit(self):
+        for change in (Theme(name='New').save, lambda: Theme.objects.get().delete(), Theme.reset):
+            cache.set(CACHE_KEY, None)
+            with self.captureOnCommitCallbacks(execute=True):
+                change()
+                # Another request reads the row before the commit and caches it.
+                cache.set(CACHE_KEY, Theme(name='Old'))
+            self.assertNotIn(CACHE_KEY, cache)
+
+    def test_font_cache_is_cleared_after_commit(self):
+        info = {'family': 'Acme', 'variable': False, 'weight': 400, 'style': 'normal', 'format': 'ttf'}
+        removal = ThemeForm()
+        removal.cleaned_data = {'font_removals': {('body', 'regular')}, 'font_uploads': {}}
+        for change in (
+            lambda: FontFile.put('body', 'regular', info, b'font', 'acme.ttf'),
+            removal.save_fonts,
+            FontFile.clear,
+        ):
+            with self.captureOnCommitCallbacks(execute=True):
+                change()
+                cache.set(FONTS_CACHE_KEY, [])
+            self.assertNotIn(FONTS_CACHE_KEY, cache)
+
+
+@NO_CACHE
 class PageTests(TestCase):
     @classmethod
     def setUpTestData(cls):

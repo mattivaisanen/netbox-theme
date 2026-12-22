@@ -8,7 +8,9 @@ How the plugin works and why, for anyone changing it.
 `#rrggbb`), a logo per mode and a favicon, stored as `data:` URIs. No row means
 NetBox's own look; *Restore NetBox defaults* deletes it (`Theme.reset()`).
 `Theme.current()` caches the row (or its absence) in NetBox's cache until
-it is saved or deleted. It is a plain Django model, not a NetBoxModel: a
+it is saved or deleted, for at most five minutes (`CACHE_TIMEOUT`). The cache
+is cleared after the transaction commits (`clear_cache_on_commit()`), so a
+page loaded during a save cannot put the old theme back. It is a plain Django model, not a NetBoxModel: a
 setting, with no list, REST API or change approval.
 
 Logos live in the database rather than `MEDIA_ROOT` so every NetBox
